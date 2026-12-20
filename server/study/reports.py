@@ -2,7 +2,8 @@
 학습 리포트 / 요약 계산.
 
 - 집중이 잘 되는 시간대 (시간대별 순공부 분포)
-- 25분 이상 연속 집중 구간 (딴짓·자리 이탈 없이 이어진 구간)
+- 25분 이상 연속 집중 구간 (딴짓·자리 이탈 없이 이어진 구간), 평균 연속 공부 시간
+- 시간대별 순공부 비율 (그 시간대 공부 중 실제로 집중한 비율)
 - 자리 이탈 / 휴대폰 사용 빈도
 - 하루 목표 달성 현황, 연속 공부 일수, 이전 기간 대비 증감
 """
@@ -24,6 +25,7 @@ from .services import (
 )
 
 DEEP_FOCUS_MIN_SEC = 25 * 60
+MIN_STREAK_SEC = 60  # 연속 공부 평균에서 1분 미만 조각(딴짓 사이 짧은 틈)은 제외
 STREAK_LOOKBACK_DAYS = 120
 MAX_REPORT_DAYS = 92
 
@@ -209,6 +211,7 @@ def build_report(user, period, start, end, now=None):
 
     # ---------- 집중 시간대 ----------
     hourly = hourly_distribution(segments)
+    hourly_total = hourly_distribution([(s, e) for _, s, e in sessions])
     best_hours = [
         {"hour": h, "label": _hour_label(h), "focus_seconds": hourly[h]}
         for h in sorted(range(24), key=lambda h: -hourly[h])[:3]
@@ -220,6 +223,16 @@ def build_report(user, period, start, end, now=None):
     ]
     best_band = max(bands, key=lambda b: b["focus_seconds"])
     best_band = best_band if best_band["focus_seconds"] > 0 else None
+
+    # ---------- 연속 공부 (딴짓·이탈 없이 이어진 순공부 구간) ----------
+    streak_lengths = [
+        int((e - s).total_seconds()) for s, e in segments if (e - s).total_seconds() >= MIN_STREAK_SEC
+    ]
+    focus_streaks = {
+        "count": len(streak_lengths),
+        "avg_seconds": sum(streak_lengths) // len(streak_lengths) if streak_lengths else 0,
+        "longest_seconds": max(streak_lengths, default=0),
+    }
 
     # ---------- 25분 이상 연속 집중 ----------
     deep = sorted(
@@ -271,7 +284,16 @@ def build_report(user, period, start, end, now=None):
     streak = _streaks(user, min(end, timezone.localdate(now)), goal_seconds, now)
 
     report.update({
-        "hourly": [{"hour": h, "focus_seconds": hourly[h]} for h in range(24)],
+        "hourly": [
+            {
+                "hour": h,
+                "focus_seconds": hourly[h],
+                "total_seconds": max(hourly_total[h], hourly[h]),
+                "focus_rate": focus_rate(max(hourly_total[h], hourly[h]), max(hourly_total[h], hourly[h]) - hourly[h]),
+            }
+            for h in range(24)
+        ],
+        "focus_streaks": focus_streaks,
         "best_hours": best_hours,
         "best_time_band": best_band,
         "deep_focus": deep_focus,
@@ -300,6 +322,10 @@ def _insights(r):
         out.append(f"가장 집중이 잘 되는 시간은 {r['best_hours'][0]['label']}예요.")
     if r["best_time_band"]:
         out.append(f"{r['best_time_band']['label'].split(' ')[0]}에 가장 많이 공부했어요.")
+
+    fs = r["focus_streaks"]
+    if fs["count"]:
+        out.append(f"한 번 앉으면 평균 {_minutes(fs['avg_seconds'])} 동안 딴짓 없이 공부했어요.")
 
     d = r["deep_focus"]
     if d["count"]:

@@ -44,6 +44,17 @@ class ReportLogicTest(TestCase):
         self.assertEqual([b["minutes"] for b in r["deep_focus"]["blocks"]], [45, 40])
         self.assertEqual(r["totals"]["focus_seconds"], 85 * 60 + 30 * 60)
 
+    def test_hourly_focus_rate_and_avg_streak(self):
+        # 21:00~22:00 세션, 21:20~21:35 휴대폰 → 21시 집중률 75%, 연속 구간 20분·25분 → 평균 22.5분
+        self.session(kst(2026, 3, 3, 21), kst(2026, 3, 3, 22), [
+            ("phone", kst(2026, 3, 3, 21, 20), kst(2026, 3, 3, 21, 35)),
+        ])
+        r = self.report()
+        h21 = r["hourly"][21]
+        self.assertEqual((h21["total_seconds"], h21["focus_seconds"], h21["focus_rate"]), (3600, 2700, 75.0))
+        self.assertIsNone(r["hourly"][9]["focus_rate"])
+        self.assertEqual(r["focus_streaks"], {"count": 2, "avg_seconds": 1350, "longest_seconds": 1500})
+
     def test_best_hours_and_time_band(self):
         self.session(kst(2026, 3, 3, 21), kst(2026, 3, 3, 22, 30))   # 21시 60분, 22시 30분
         self.session(kst(2026, 3, 4, 9), kst(2026, 3, 4, 9, 20))     # 9시 20분
