@@ -1,6 +1,7 @@
 from django.contrib import admin
 
 from .models import (
+    AICoachReport,
     DistractionInterval,
     Friendship,
     GroupMembership,
@@ -50,3 +51,9 @@ class StudyGroupAdmin(admin.ModelAdmin):
 @admin.register(UserProfile)
 class UserProfileAdmin(admin.ModelAdmin):
     list_display = ("user", "daily_goal_minutes")
+
+
+@admin.register(AICoachReport)
+class AICoachReportAdmin(admin.ModelAdmin):
+    list_display = ("user", "period", "start_date", "end_date", "created_at")
+    list_filter = ("period",)

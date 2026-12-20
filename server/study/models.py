@@ -176,3 +176,22 @@ class UserProfile(models.Model):
     def for_user(cls, user):
         profile, _ = cls.objects.get_or_create(user=user)
         return profile
+
+
+class AICoachReport(models.Model):
+    """
+    생성형 AI 학습 코치 결과. 같은 집계(input_hash)로 다시 요청하면 재사용해 비용을 줄인다.
+    """
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name="ai_reports")
+    period = models.CharField(max_length=10)
+    start_date = models.DateField()
+    end_date = models.DateField()
+    input_hash = models.CharField(max_length=64, db_index=True)
+    result = models.JSONField()
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+
+    def __str__(self):
+        return f"{self.user.username} {self.start_date}~{self.end_date}"

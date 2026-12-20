@@ -160,6 +160,7 @@ REST_FRAMEWORK = {
         "signup": os.environ.get("STUDYLENS_SIGNUP_RATE", "10/hour"),
         "friend_request": "60/hour",
         "group_join": "30/hour",
+        "ai_coach": os.environ.get("STUDYLENS_AI_RATE", "20/day"),
     },
 }
 
@@ -181,3 +182,13 @@ STUDYLENS_IMAGE_URL_MAX_AGE = env_int("STUDYLENS_IMAGE_URL_MAX_AGE", 60 * 60)
 STUDYLENS_MAX_BACKDATE_SEC = env_int("STUDYLENS_MAX_BACKDATE_SEC", 24 * 60 * 60)
 
 DATA_UPLOAD_MAX_MEMORY_SIZE = STUDYLENS_MAX_IMAGE_BYTES + 1024 * 1024
+
+# ------------------------------------------------------------------
+# 생성형 AI 학습 코치 (study/ai_coach.py)
+# 모델 ID가 비어 있으면 AI 리포트만 비활성화되고 나머지 기능은 그대로 동작한다.
+# API 키는 ANTHROPIC_API_KEY 환경변수(또는 .env)로 전달한다.
+# ------------------------------------------------------------------
+STUDYLENS_AI_MODEL = os.environ.get("STUDYLENS_AI_MODEL", "").strip()
+STUDYLENS_AI_EFFORT = os.environ.get("STUDYLENS_AI_EFFORT", "medium")
+STUDYLENS_AI_FALLBACKS = env_bool("STUDYLENS_AI_FALLBACKS", True)
+STUDYLENS_AI_TIMEOUT_SEC = env_int("STUDYLENS_AI_TIMEOUT_SEC", 120)

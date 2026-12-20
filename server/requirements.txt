@@ -2,3 +2,4 @@ Django>=5.2,<5.3
 djangorestframework>=3.15
 djangorestframework-simplejwt>=5.3
 Pillow>=10.0
+anthropic>=2.23  # 생성형 AI 학습 코치 (선택: STUDYLENS_AI_MODEL 설정 시 사용)

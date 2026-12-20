@@ -18,6 +18,7 @@ urlpatterns = [
     path("study/current/", views.CurrentStudyView.as_view(), name="study_current"),
     path("study/summary/", views.StudySummaryView.as_view(), name="study_summary"),
     path("study/report/", views.StudyReportView.as_view(), name="study_report"),
+    path("study/report/ai/", views.AICoachView.as_view(), name="study_report_ai"),
 
     # Distraction (집중도)
     path("study/distraction/start/", views.DistractionStartView.as_view(), name="distraction_start"),

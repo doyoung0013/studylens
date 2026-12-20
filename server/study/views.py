@@ -457,3 +457,86 @@ class StudyReportView(APIView):
             return Response(build_report(request.user, period, start, end))
         except InvalidParam as e:
             return _bad_request(str(e))
+
+
+class AICoachView(APIView):
+    """
+    생성형 AI 학습 코치
+    GET  /api/study/report/ai/?period=week     같은 기간의 마지막 AI 분석 (없으면 404)
+    POST /api/study/report/ai/ {"period": "week"}
+         리포트 집계를 AI에 보내 학습 패턴 분석과 개선 방안을 받는다.
+         집계가 그대로면 저장된 결과를 돌려준다(cached=true). 새로 생성할 때만 횟수 제한 적용.
+    """
+
+    def _range(self, params):
+        from .reports import resolve_range
+
+        return resolve_range(params)
+
+    @staticmethod
+    def _payload(saved, cached):
+        return {
+            "cached": cached,
+            "period": saved.period,
+            "start": saved.start_date.isoformat(),
+            "end": saved.end_date.isoformat(),
+            "created_at": saved.created_at,
+            "coaching": saved.result,
+        }
+
+    def get(self, request):
+        from .models import AICoachReport
+
+        try:
+            period, start, end = self._range(request.query_params)
+        except InvalidParam as e:
+            return _bad_request(str(e))
+        saved = AICoachReport.objects.filter(user=request.user, start_date=start, end_date=end).first()
+        if not saved:
+            return Response({"detail": "아직 AI 분석 결과가 없어요."}, status=status.HTTP_404_NOT_FOUND)
+        return Response(self._payload(saved, cached=True))
+
+    def post(self, request):
+        from rest_framework.exceptions import Throttled
+        from rest_framework.throttling import ScopedRateThrottle
+
+        from . import ai_coach
+        from .models import AICoachReport
+        from .reports import build_report
+
+        try:
+            period, start, end = self._range(request.data)
+            report = build_report(request.user, period, start, end)
+        except InvalidParam as e:
+            return _bad_request(str(e))
+
+        if report["totals"]["total_seconds"] < 60:
+            return _bad_request("이 기간에는 분석할 공부 기록이 없어요.")
+        if not ai_coach.is_enabled():
+            return Response({"detail": "AI 리포트가 아직 설정되지 않았어요."},
+                            status=status.HTTP_503_SERVICE_UNAVAILABLE)
+
+        data = ai_coach.build_ai_input(report)
+        digest = ai_coach.input_hash(data)
+        saved = AICoachReport.objects.filter(user=request.user, input_hash=digest).first()
+        if saved:
+            return Response(self._payload(saved, cached=True))
+
+        # 실제로 AI를 호출할 때만 횟수 제한
+        self.throttle_scope = "ai_coach"
+        throttle = ScopedRateThrottle()
+        if not throttle.allow_request(request, self):
+            raise Throttled(throttle.wait())
+
+        try:
+            result = ai_coach.generate_coaching(data)
+        except ai_coach.AICoachUnavailable as e:
+            return Response({"detail": str(e)}, status=status.HTTP_503_SERVICE_UNAVAILABLE)
+        except ai_coach.AICoachError as e:
+            return Response({"detail": str(e)}, status=status.HTTP_502_BAD_GATEWAY)
+
+        saved = AICoachReport.objects.create(
+            user=request.user, period=period, start_date=start, end_date=end,
+            input_hash=digest, result=result,
+        )
+        return Response(self._payload(saved, cached=False), status=status.HTTP_201_CREATED)
