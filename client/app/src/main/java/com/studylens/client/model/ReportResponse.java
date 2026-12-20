@@ -23,6 +23,9 @@ public class ReportResponse {
     @SerializedName("deep_focus")
     public DeepFocus deepFocus;
 
+    @SerializedName("focus_streaks")
+    public FocusStreaks focusStreaks;
+
     public Frequency away;
     public Frequency phone;
     public Comparison comparison;
@@ -48,6 +51,15 @@ public class ReportResponse {
     public static class Hour {
         public int hour;
         @SerializedName("focus_seconds") public int focusSeconds;
+        @SerializedName("total_seconds") public int totalSeconds;
+        @SerializedName("focus_rate") public Double focusRate;   // 그 시간대 순공부 비율(%)
+    }
+
+    /** 딴짓·자리 이탈 없이 이어진 순공부 구간 */
+    public static class FocusStreaks {
+        public int count;
+        @SerializedName("avg_seconds") public int avgSeconds;
+        @SerializedName("longest_seconds") public int longestSeconds;
     }
 
     public static class BestHour {

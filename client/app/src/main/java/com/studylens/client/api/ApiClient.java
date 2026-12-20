@@ -6,6 +6,8 @@ import com.studylens.client.model.LoginResponse;
 import com.studylens.client.model.RefreshRequest;
 import com.studylens.client.util.Prefs;
 
+import java.util.concurrent.TimeUnit;
+
 import okhttp3.OkHttpClient;
 import okhttp3.Request;
 import retrofit2.Retrofit;
@@ -34,6 +36,8 @@ public class ApiClient {
                 .create(ApiService.class);
 
         OkHttpClient client = new OkHttpClient.Builder()
+                // AI 학습 리포트는 응답까지 수십 초 걸릴 수 있어 읽기 대기 시간을 넉넉히
+                .readTimeout(150, TimeUnit.SECONDS)
                 .addInterceptor(chain -> {
                     Request original = chain.request();
                     String token = Prefs.getToken(app);

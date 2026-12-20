@@ -38,6 +38,47 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"/>
 
+        <LinearLayout
+            android:id="@+id/statRow2b"
+            android:orientation="horizontal"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"/>
+
+        <!-- AI 학습 코치 -->
+        <TextView
+            android:text="🤖 AI 학습 코치"
+            style="@style/SectionTitle"/>
+
+        <LinearLayout
+            android:orientation="vertical"
+            android:background="@drawable/rounded_white"
+            android:padding="16dp"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content">
+
+            <TextView
+                android:id="@+id/tvAiStatus"
+                android:text="기록을 바탕으로 AI가 학습 패턴을 분석하고 개선 방안을 제안해요."
+                android:textColor="#6B7280"
+                android:textSize="13sp"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"/>
+
+            <LinearLayout
+                android:id="@+id/aiContainer"
+                android:orientation="vertical"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"/>
+
+            <Button
+                android:id="@+id/btnAiCoach"
+                android:text="AI 분석 받기"
+                android:layout_marginTop="12dp"
+                android:layout_width="match_parent"
+                android:layout_height="52dp"
+                android:backgroundTint="#4F46E5"/>
+        </LinearLayout>
+
         <!-- 한 줄 요약 -->
         <TextView
             android:text="💡 한 줄 요약"

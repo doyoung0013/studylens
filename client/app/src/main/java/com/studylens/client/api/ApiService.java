@@ -37,6 +37,14 @@ public interface ApiService {
     @GET("api/study/report/")
     Call<ReportResponse> getReport(@Query("period") String period);
 
+    // AI 학습 코치 — 저장된 마지막 분석 (없으면 404)
+    @GET("api/study/report/ai/")
+    Call<AICoachResponse> getAiCoach(@Query("period") String period);
+
+    // AI 학습 코치 — 분석 요청 (같은 집계면 저장된 결과 반환)
+    @POST("api/study/report/ai/")
+    Call<AICoachResponse> requestAiCoach(@Body AICoachResponse.Request body);
+
     // ================= 회원가입 / 내 정보 =================
 
     @POST("api/auth/signup/")
